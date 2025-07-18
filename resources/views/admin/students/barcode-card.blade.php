@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Kartu Barcode Siswa</title>
+    <title>Kartu QR Code Siswa</title>
     <style>
         @page {
             margin: 10mm;
@@ -42,104 +42,51 @@
         }
         
         .student-card {
-            border: 2px solid #333;
-            border-radius: 10px;
-            padding: 15px;
-            margin: 10px auto;
-            width: 350px;
-            height: 220px;
+            border: 2px solid #000;
+            border-radius: 0;
+            padding: 20px;
+            margin: 20px auto;
+            width: 300px;
+            height: 350px;
             position: relative;
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-        }
-        
-        .card-header {
-            text-align: center;
-            border-bottom: 1px solid #333;
-            padding-bottom: 8px;
-            margin-bottom: 10px;
-        }
-        
-        .card-title {
-            font-weight: bold;
-            font-size: 14px;
-            margin: 0;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
         }
         
         .student-info {
-            display: table;
-            width: 100%;
-        }
-        
-        .left-section {
-            display: table-cell;
-            width: 60%;
-            vertical-align: top;
-            padding-right: 10px;
-        }
-        
-        .right-section {
-            display: table-cell;
-            width: 40%;
-            vertical-align: top;
             text-align: center;
+            margin-bottom: 20px;
         }
         
-        .info-row {
-            margin-bottom: 4px;
-        }
-        
-        .label {
+        .student-name {
+            font-size: 16px;
             font-weight: bold;
-            display: inline-block;
-            width: 80px;
+            color: #000;
+            margin-bottom: 8px;
+            text-transform: uppercase;
         }
         
-        .photo-placeholder {
-            width: 80px;
-            height: 100px;
-            border: 1px solid #333;
-            background-color: #f0f0f0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 10px;
-            font-size: 10px;
-            text-align: center;
-        }
-        
-        .photo {
-            width: 80px;
-            height: 100px;
-            border: 1px solid #333;
-            margin: 0 auto 10px;
-            object-fit: cover;
-        }
-        
-        .barcode-section {
-            text-align: center;
-            margin-top: 15px;
-            padding-top: 10px;
-            border-top: 1px solid #333;
-        }
-        
-        .barcode-text {
-            font-family: 'Courier New', monospace;
+        .student-class {
             font-size: 14px;
-            font-weight: bold;
-            letter-spacing: 2px;
-            margin-top: 5px;
+            color: #000;
+            font-weight: normal;
+            margin-bottom: 0;
         }
         
-        .barcode-image {
-            margin: 5px 0;
+        .qrcode-section {
+            text-align: center;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
         }
         
-        .footer {
-            position: absolute;
-            bottom: 10px;
-            right: 15px;
-            font-size: 8px;
-            color: #666;
+        .qrcode-container {
+            margin: 20px 0;
         }
         
         .multiple-cards {
@@ -149,23 +96,16 @@
         }
         
         .multiple-cards .student-card {
-            width: 300px;
-            height: 200px;
-            margin: 10px;
-            font-size: 10px;
+            width: 250px;
+            height: 300px;
+            margin: 15px;
         }
         
-        .multiple-cards .photo,
-        .multiple-cards .photo-placeholder {
-            width: 60px;
-            height: 80px;
+        .multiple-cards .student-name {
+            font-size: 14px;
         }
         
-        .multiple-cards .card-title {
-            font-size: 12px;
-        }
-        
-        .multiple-cards .barcode-text {
+        .multiple-cards .student-class {
             font-size: 12px;
         }
     </style>
@@ -173,63 +113,54 @@
 <body>
     <div class="header">
         <div class="school-name">SMK NEGERI 1 JAKARTA</div>
-        <div class="subtitle">KARTU BARCODE SISWA</div>
+        <div class="subtitle">KARTU QR CODE SISWA</div>
         <div style="font-size: 10px;">Tahun Ajaran 2024/2025</div>
     </div>
+    
+    @php
+        use chillerlan\QRCode\QRCode;
+        use chillerlan\QRCode\QROptions;
+    @endphp
+    
+    @php
+        function generateQrCodeBase64($data) {
+            $options = new QROptions([
+                'outputType' => QRCode::OUTPUT_IMAGE_PNG,
+                'imageBase64' => true,
+                'scale' => 5,
+                'imageTransparent' => false,
+            ]);
+            
+            $qrcode = new QRCode($options);
+            return $qrcode->render($data);
+        }
+    @endphp
     
     @if(isset($students) && count($students) > 1)
         {{-- Multiple cards layout --}}
         <div class="multiple-cards">
             @foreach($students as $student)
                 <div class="student-card">
-                    <div class="card-header">
-                        <div class="card-title">KARTU ABSENSI SISWA</div>
-                    </div>
-                    
                     <div class="student-info">
-                        <div class="left-section">
-                            <div class="info-row">
-                                <span class="label">NISN:</span>
-                                <span>{{ $student->nisn }}</span>
-                            </div>
-                            <div class="info-row">
-                                <span class="label">NIS:</span>
-                                <span>{{ $student->student_id }}</span>
-                            </div>
-                            <div class="info-row">
-                                <span class="label">Nama:</span>
-                                <span>{{ $student->name }}</span>
-                            </div>
-                            <div class="info-row">
-                                <span class="label">Kelas:</span>
-                                <span>{{ $student->class->name ?? 'N/A' }}</span>
-                            </div>
-                            <div class="info-row">
-                                <span class="label">JK:</span>
-                                <span>{{ $student->gender == 'L' ? 'Laki-laki' : 'Perempuan' }}</span>
-                            </div>
-                        </div>
-                        
-                        <div class="right-section">
-                            @if($student->photo)
-                                <img src="{{ public_path('storage/' . $student->photo) }}" alt="Foto" class="photo">
-                            @else
-                                <div class="photo-placeholder">
-                                    FOTO<br>SISWA
-                                </div>
-                            @endif
-                        </div>
+                        <div class="student-name">{{ $student->name }}</div>
+                        <div class="student-class">{{ $student->class->name ?? 'N/A' }}</div>
                     </div>
                     
-                    <div class="barcode-section">
-                        <div style="text-align: center;">
-                            {!! DNS1D::getBarcodeHTML($student->barcode, 'C128', 1.5, 30) !!}
+                    <div class="qrcode-section">
+                        <div class="qrcode-container">
+                            @php
+                                $options = new QROptions([
+                                    'outputType' => QRCode::OUTPUT_IMAGE_PNG,
+                                    'imageBase64' => true,
+                                    'scale' => 4,
+                                    'imageTransparent' => false,
+                                ]);
+                                
+                                $qrcode = new QRCode($options);
+                                $qrCodeBase64 = $qrcode->render($student->barcode);
+                            @endphp
+                            <img src="{{ $qrCodeBase64 }}" alt="QR Code" style="width: 120px; height: 120px;">
                         </div>
-                        <div class="barcode-text">{{ $student->barcode }}</div>
-                    </div>
-                    
-                    <div class="footer">
-                        {{ date('d/m/Y H:i') }}
                     </div>
                 </div>
             @endforeach
@@ -239,58 +170,15 @@
         @php $student = $students ?? $student @endphp
         <div class="card-container">
             <div class="student-card">
-                <div class="card-header">
-                    <div class="card-title">KARTU ABSENSI SISWA</div>
-                </div>
-                
                 <div class="student-info">
-                    <div class="left-section">
-                        <div class="info-row">
-                            <span class="label">NISN:</span>
-                            <span>{{ $student->nisn }}</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="label">NIS:</span>
-                            <span>{{ $student->student_id }}</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="label">Nama:</span>
-                            <span>{{ $student->name }}</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="label">Kelas:</span>
-                            <span>{{ $student->class->name ?? 'N/A' }}</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="label">Jenis Kelamin:</span>
-                            <span>{{ $student->gender == 'L' ? 'Laki-laki' : 'Perempuan' }}</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="label">Tanggal Lahir:</span>
-                            <span>{{ $student->birth_date->format('d/m/Y') }}</span>
-                        </div>
-                    </div>
-                    
-                    <div class="right-section">
-                        @if($student->photo)
-                            <img src="{{ public_path('storage/' . $student->photo) }}" alt="Foto" class="photo">
-                        @else
-                            <div class="photo-placeholder">
-                                FOTO<br>SISWA
-                            </div>
-                        @endif
-                    </div>
+                    <div class="student-name">{{ $student->name }}</div>
+                    <div class="student-class">{{ $student->class->name ?? 'N/A' }}</div>
                 </div>
                 
-                <div class="barcode-section">
-                    <div style="text-align: center;">
-                        {!! DNS1D::getBarcodeHTML($student->barcode, 'C128', 2, 40) !!}
+                <div class="qrcode-section">
+                    <div class="qrcode-container">
+                        <img src="{{ generateQrCodeBase64($student->barcode) }}" alt="QR Code" style="width: 150px; height: 150px;">
                     </div>
-                    <div class="barcode-text">{{ $student->barcode }}</div>
-                </div>
-                
-                <div class="footer">
-                    Dicetak: {{ date('d/m/Y H:i') }}
                 </div>
             </div>
         </div>
@@ -299,9 +187,9 @@
         <div style="margin-top: 30px; padding: 15px; border: 1px solid #ccc; background-color: #f9f9f9;">
             <h4 style="margin-top: 0;">Petunjuk Penggunaan:</h4>
             <ul>
-                <li>Kartu ini digunakan untuk absensi dengan sistem barcode</li>
-                <li>Scan barcode menggunakan aplikasi absensi di sekolah</li>
-                <li>Pastikan barcode dalam kondisi bersih dan tidak rusak</li>
+                <li>Kartu ini digunakan untuk absensi dengan sistem QR Code</li>
+                <li>Scan QR Code menggunakan aplikasi absensi di sekolah</li>
+                <li>Pastikan QR Code dalam kondisi bersih dan tidak rusak</li>
                 <li>Hubungi admin jika kartu hilang atau rusak</li>
             </ul>
         </div>

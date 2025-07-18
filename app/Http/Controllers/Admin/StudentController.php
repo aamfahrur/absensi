@@ -172,10 +172,7 @@ class StudentController extends Controller
      */
     public function printBarcode(Student $student)
     {
-        $generator = new BarcodeGeneratorPNG();
-        $barcode = base64_encode($generator->getBarcode($student->barcode, $generator::TYPE_CODE_128));
-        
-        $pdf = Pdf::loadView('admin.students.barcode-card', compact('student', 'barcode'));
+        $pdf = Pdf::loadView('admin.students.barcode-card', compact('student'));
         $pdf->setPaper('A4', 'portrait');
         
         return $pdf->stream('kartu-barcode-' . $student->student_id . '.pdf');
