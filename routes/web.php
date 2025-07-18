@@ -50,6 +50,14 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     
     // Class Management
     Route::resource('classes', ClassController::class);
+    Route::get('/classes/{class}/export-students', [ClassController::class, 'exportStudents'])->name('classes.export-students');
+    Route::get('/classes/{class}/print-barcodes', [ClassController::class, 'printBarcodes'])->name('classes.print-barcodes');
+    Route::get('/classes/export', [ClassController::class, 'export'])->name('classes.export');
+    
+    // Student Barcode and Movement
+    Route::patch('/students/{student}/move', [StudentController::class, 'moveClass'])->name('students.move');
+    Route::get('/students/bulk-barcode', [StudentController::class, 'bulkBarcode'])->name('students.bulk-barcode');
+    Route::post('/students/bulk-barcode', [StudentController::class, 'generateBulkBarcode'])->name('students.generate-bulk-barcode');
     
     // User Management (Teachers)
     Route::resource('users', UserController::class);

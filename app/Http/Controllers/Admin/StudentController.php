@@ -180,4 +180,56 @@ class StudentController extends Controller
         
         return $pdf->stream('kartu-barcode-' . $student->student_id . '.pdf');
     }
+
+    /**
+     * Move student to another class
+     */
+    public function moveClass(Request $request, Student $student)
+    {
+        $request->validate([
+            'class_id' => 'required|exists:classes,id'
+        ]);
+
+        $oldClass = $student->class;
+        $newClass = ClassModel::findOrFail($request->class_id);
+
+        $student->update([
+            'class_id' => $request->class_id
+        ]);
+
+        return redirect()->back()->with('success', 
+            "Siswa {$student->name} berhasil dipindahkan dari {$oldClass->name} ke {$newClass->name}");
+    }
+
+    /**
+     * Show bulk barcode generation form
+     */
+    public function bulkBarcode()
+    {
+        $classes = ClassModel::with('students')->where('is_active', true)->orderBy('name')->get();
+        return view('admin.students.bulk-barcode', compact('classes'));
+    }
+
+    /**
+     * Generate bulk barcode cards
+     */
+    public function generateBulkBarcode(Request $request)
+    {
+        $request->validate([
+            'students' => 'required|array',
+            'students.*' => 'exists:students,id',
+            'card_size' => 'required|in:single,multiple'
+        ]);
+
+        $students = Student::whereIn('id', $request->students)->get();
+        
+        if ($students->isEmpty()) {
+            return redirect()->back()->with('error', 'Tidak ada siswa yang dipilih');
+        }
+
+        $pdf = Pdf::loadView('admin.students.barcode-card', compact('students'));
+        $pdf->setPaper('A4', 'portrait');
+        
+        return $pdf->stream('kartu-barcode-bulk-' . date('Y-m-d') . '.pdf');
+    }
 }
