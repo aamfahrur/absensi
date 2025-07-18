@@ -139,7 +139,8 @@
     <script>
         let html5QrcodeScanner = null;
         let isScanning = false;
-
+        let scannerStarting = false;
+        
         // DOM Elements
         const startBtn = document.getElementById('start-scan');
         const stopBtn = document.getElementById('stop-scan');
@@ -173,12 +174,24 @@
         });
 
         function startScanning() {
-            if (isScanning) return;
+            if (isScanning || scannerStarting) return;
 
             // Check if Html5Qrcode is available
             if (typeof Html5Qrcode === 'undefined') {
                 showAlert('Library HTML5 QR Code belum dimuat. Silakan refresh halaman.', 'danger');
                 return;
+            }
+
+            scannerStarting = true;
+            startBtn.disabled = true;
+
+            // Clear any existing scanner instance
+            if (html5QrcodeScanner) {
+                try {
+                    html5QrcodeScanner.clear();
+                } catch (err) {
+                    console.warn('Error clearing previous scanner:', err);
+                }
             }
 
             html5QrcodeScanner = new Html5Qrcode("reader");
@@ -215,39 +228,84 @@
                         }
                     ).then(() => {
                         isScanning = true;
+                        scannerStarting = false;
                         startBtn.classList.add('d-none');
+                        startBtn.disabled = false;
                         stopBtn.classList.remove('d-none');
                         showAlert('Kamera berhasil diaktifkan. Arahkan ke barcode.', 'success');
                     }).catch(err => {
                         console.error('Error starting camera:', err);
                         showAlert('Gagal memulai kamera: ' + err, 'danger');
+                        scannerStarting = false;
+                        startBtn.disabled = false;
                         resetCameraContainer();
                     });
                 } else {
                     showAlert('Tidak ada kamera yang ditemukan pada perangkat ini', 'danger');
+                    scannerStarting = false;
+                    startBtn.disabled = false;
                     resetCameraContainer();
                 }
             }).catch(err => {
                 console.error('Error accessing cameras:', err);
                 showAlert('Error mengakses kamera: ' + err, 'danger');
+                scannerStarting = false;
+                startBtn.disabled = false;
                 resetCameraContainer();
             });
         }
 
         function stopScanning() {
-            if (!isScanning || !html5QrcodeScanner) return;
+            console.log('Stop scanning called, isScanning:', isScanning, 'scanner exists:', !!html5QrcodeScanner);
+            
+            // Always reset UI state first
+            isScanning = false;
+            scannerStarting = false;
+            startBtn.classList.remove('d-none');
+            startBtn.disabled = false;
+            stopBtn.classList.add('d-none');
 
-            html5QrcodeScanner.stop().then(() => {
-                isScanning = false;
-                startBtn.classList.remove('d-none');
-                stopBtn.classList.add('d-none');
+            if (!html5QrcodeScanner) {
                 resetCameraContainer();
-            }).catch(err => {
-                console.error('Error stopping scanner:', err);
-                isScanning = false;
-                startBtn.classList.remove('d-none');
-                stopBtn.classList.add('d-none');
-                resetCameraContainer();
+                return Promise.resolve();
+            }
+
+            // Try to stop the scanner with timeout protection
+            return new Promise((resolve) => {
+                const timeout = setTimeout(() => {
+                    console.warn('Scanner stop timeout, forcing cleanup');
+                    html5QrcodeScanner = null;
+                    resetCameraContainer();
+                    resolve();
+                }, 3000);
+
+                try {
+                    html5QrcodeScanner.stop().then(() => {
+                        clearTimeout(timeout);
+                        console.log('Scanner stopped successfully');
+                        html5QrcodeScanner.clear().catch(err => console.warn('Clear error:', err));
+                        html5QrcodeScanner = null;
+                        resetCameraContainer();
+                        resolve();
+                    }).catch(err => {
+                        clearTimeout(timeout);
+                        console.warn('Error stopping scanner:', err);
+                        try {
+                            html5QrcodeScanner.clear();
+                        } catch (clearErr) {
+                            console.warn('Clear after stop error:', clearErr);
+                        }
+                        html5QrcodeScanner = null;
+                        resetCameraContainer();
+                        resolve();
+                    });
+                } catch (err) {
+                    clearTimeout(timeout);
+                    console.warn('Scanner stop exception:', err);
+                    html5QrcodeScanner = null;
+                    resetCameraContainer();
+                    resolve();
+                }
             });
         }
 
@@ -262,11 +320,14 @@
         }
 
         function onScanSuccess(decodedText) {
-            // Stop scanning temporarily
-            if (html5QrcodeScanner) {
-                html5QrcodeScanner.pause(true);
-            }
-
+            console.log('QR Code detected:', decodedText);
+            
+            // Prevent multiple simultaneous scans
+            if (!isScanning) return;
+            
+            // Immediately set flag to prevent re-entry
+            isScanning = false;
+            
             // Show loading
             loading.classList.add('show');
 
@@ -290,14 +351,12 @@
                     // Stop scanning after successful scan
                     setTimeout(() => {
                         stopScanning();
-                    }, 5000);
+                    }, 3000);
                 } else {
                     showAlert(data.message, 'danger');
-                    // Resume scanning after error
+                    // Allow retry after error
                     setTimeout(() => {
-                        if (html5QrcodeScanner && isScanning) {
-                            html5QrcodeScanner.resume();
-                        }
+                        isScanning = true;
                     }, 3000);
                 }
             })
@@ -305,11 +364,9 @@
                 loading.classList.remove('show');
                 console.error('Error:', error);
                 showAlert('Terjadi kesalahan koneksi. Pastikan server berjalan.', 'danger');
-                // Resume scanning after error
+                // Allow retry after error
                 setTimeout(() => {
-                    if (html5QrcodeScanner && isScanning) {
-                        html5QrcodeScanner.resume();
-                    }
+                    isScanning = true;
                 }, 3000);
             });
         }
@@ -385,7 +442,19 @@
         // Clean up on page unload
         window.addEventListener('beforeunload', function() {
             if (html5QrcodeScanner) {
-                html5QrcodeScanner.stop();
+                try {
+                    html5QrcodeScanner.stop().catch(() => {});
+                    html5QrcodeScanner.clear().catch(() => {});
+                } catch (err) {
+                    // Silent cleanup
+                }
+            }
+        });
+        
+        // Additional cleanup on page visibility change
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden && isScanning) {
+                stopScanning();
             }
         });
     </script>
